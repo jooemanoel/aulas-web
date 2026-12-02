@@ -1,0 +1,402 @@
+/* ---------- Cores (tema claro e escuro) ---------- */
+:root {
+  --fundo: #f6f7f9;
+  --superficie: #ffffff;
+  --texto: #1d2129;
+  --texto-suave: #5b6270;
+  --borda: #d9dde3;
+  --destaque: #2f5bd3;
+  --certo: #1f7a3f;
+  --certo-fundo: #e6f4ea;
+  --errado: #b3261e;
+  --errado-fundo: #fbe9e7;
+  /* Barra superior e tela de login: mesmo padrão do listas e do fatura, nas cores do Questões. */
+  --altura-barra: 56px;
+  --largura: 760px;
+  --superficie-2: #e9edf6;
+  --sobre-destaque: #ffffff;
+  --barra: #2f5bd3;
+  --sobre-barra: #ffffff;
+  --botao-barra: rgb(255 255 255 / 0.14);
+  --botao-barra-ativo: rgb(255 255 255 / 0.26);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  color: var(--texto);
+  background: var(--fundo);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fundo: #14161a;
+    --superficie: #1d2026;
+    --texto: #e6e8eb;
+    --texto-suave: #a0a6b1;
+    --borda: #343842;
+    --destaque: #7c9bff;
+    --certo: #6fcf8f;
+    --certo-fundo: #16301f;
+    --errado: #ff8a80;
+    --errado-fundo: #3a1a18;
+    --superficie-2: #262a33;
+    --sobre-destaque: #0b1a45;
+    --barra: #1d2129;
+    --sobre-barra: #d8e2ff;
+    --botao-barra: rgb(255 255 255 / 0.07);
+    --botao-barra-ativo: rgb(255 255 255 / 0.16);
+  }
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+
+/* ---------- Estrutura ---------- */
+.pagina {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+
+.cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.cabecalho h1 { margin: 0; font-size: 1.4rem; }
+.cabecalho .nome-concurso { margin: 2px 0 0; }
+
+
+/* ---------- Botões ---------- */
+button {
+  font: inherit;
+  cursor: pointer;
+  border-radius: 8px;
+  padding: 10px 18px;
+}
+button:disabled { cursor: default; }
+
+.botao-principal {
+  border: none;
+  background: var(--destaque);
+  color: #fff;
+  font-weight: 600;
+}
+
+
+/* ---------- Escolha do concurso ---------- */
+.titulo-escolha {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-bottom: 12px;
+}
+.titulo-escolha h2 { margin: 0; }
+
+.opcao-concurso { padding: 14px 16px; }
+.opcao-concurso .detalhe { display: block; margin-top: 2px; }
+.opcao-concurso.atual { border-color: var(--destaque); }
+
+.contagem {
+  flex-shrink: 0;
+  font-size: 0.8rem;
+  color: var(--texto-suave);
+  background: var(--fundo);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+.botao-link {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--destaque);
+  font-size: 0.9rem;
+  text-decoration: underline;
+}
+
+.botao-secundario {
+  border: 1px solid var(--destaque);
+  background: transparent;
+  color: var(--destaque);
+  font-weight: 600;
+}
+
+.acoes { display: flex; flex-wrap: wrap; gap: 12px; }
+
+/* ---------- Avisos ---------- */
+.aviso.erro { border-color: var(--errado); }
+.detalhe { color: var(--texto-suave); font-size: 0.85rem; }
+
+/* ---------- Barra superior (padrão do listas e do fatura) ---------- */
+.barra {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: calc(var(--altura-barra) + env(safe-area-inset-top));
+  /* Em telas largas, alinha à coluna de conteúdo. */
+  --recuo-largo: calc((100% - var(--largura)) / 2);
+  padding: env(safe-area-inset-top) max(8px, env(safe-area-inset-right), var(--recuo-largo)) 0
+    max(16px, env(safe-area-inset-left), var(--recuo-largo));
+  background: var(--barra);
+  color: var(--sobre-barra);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
+}
+.titulo-barra {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.barra :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.acoes-barra { display: flex; gap: 2px; }
+.reticencias { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.icone { width: 24px; height: 24px; flex: none; fill: currentColor; }
+
+.botao-icone {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+}
+.botao-icone:hover { background: var(--superficie-2); }
+.barra .botao-icone:hover { background: var(--botao-barra); }
+.barra .botao-icone:active { background: var(--botao-barra-ativo); }
+
+.chip-offline {
+  flex: none;
+  margin-left: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--botao-barra-ativo);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Indicador de sincronização: o espaço fica reservado para o título não "pular". */
+.carregando {
+  width: 22px;
+  height: 22px;
+  margin: 0 6px;
+  flex: none;
+  border: 2.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.carregando.visivel { opacity: 0.9; animation: girar 0.8s linear infinite; }
+@keyframes girar { to { transform: rotate(360deg); } }
+
+/* O conteúdo começa abaixo da barra fixa. */
+.pagina { padding-top: calc(var(--altura-barra) + env(safe-area-inset-top) + 20px); }
+.cabecalho .nome-concurso { margin: 0; color: var(--texto-suave); font-size: 0.95rem; }
+
+/* ---------- Tela de login (padrão do listas e do fatura) ---------- */
+.tela-login .cartao {
+  margin-bottom: 16px;
+  padding: 20px;
+  border: 1px solid var(--borda);
+  border-radius: 16px;
+  background: var(--superficie);
+}
+.tela-login .titulo-cartao { margin: 0 0 16px; font-size: 20px; font-weight: 600; }
+.tela-login .formulario { display: flex; flex-direction: column; gap: 14px; }
+.tela-login .campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+.tela-login input[type="text"],
+.tela-login input[type="password"] {
+  width: 100%;
+  height: 48px;
+  padding: 0 16px;
+  border: 2px solid var(--borda);
+  border-radius: 12px;
+  background: var(--superficie-2);
+  color: var(--texto);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 400;
+  outline: none;
+}
+.tela-login input:focus { border-color: var(--destaque); }
+.tela-login .campo-com-botao { position: relative; display: block; }
+.tela-login .campo-com-botao input { padding-right: 52px; }
+.tela-login .campo-com-botao .botao-icone { position: absolute; top: 2px; right: 2px; color: var(--texto-suave); }
+.tela-login .dica { margin: -4px 0 0; font-size: 13px; color: var(--texto-suave); }
+
+.botao-pilula {
+  height: 48px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 24px;
+  font-weight: 600;
+  color: var(--texto);
+}
+.botao-pilula:disabled { opacity: 0.38; }
+.botao-pilula.principal { background: var(--destaque); color: var(--sobre-destaque); }
+.botao-pilula.secundario { background: var(--superficie-2); }
+.botao-pilula.secundario:hover { background: var(--borda); }
+.botao-pilula.texto { background: none; color: var(--destaque); }
+.botao-pilula.texto:hover { background: var(--superficie-2); }
+
+.tela-login .informativo { display: flex; gap: 16px; align-items: flex-start; color: var(--texto-suave); }
+.tela-login .informativo p { margin: 0; }
+.icone-grande { width: 40px; height: 40px; color: var(--destaque); }
+
+/* ---------- Aviso no rodapé (padrão do listas e do fatura) ---------- */
+.aviso-rodape {
+  position: fixed;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 20;
+  width: max-content;
+  max-width: min(560px, calc(100% - 32px));
+  margin: 0;
+  padding: 14px 20px;
+  border-radius: 12px;
+  background: #2b2f36;
+  color: #eef0f4;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.3);
+  transform: translateX(-50%);
+}
+.aviso-rodape.erro { background: #93000a; color: #ffdad6; }
+.aviso-rodape-enter-active,
+.aviso-rodape-leave-active { transition: opacity 0.2s, transform 0.2s; }
+.aviso-rodape-enter-from,
+.aviso-rodape-leave-to { opacity: 0; transform: translate(-50%, 12px); }
+@media (prefers-reduced-motion: reduce) {
+  .carregando.visivel { animation-duration: 2s; }
+  .aviso-rodape-enter-active,
+  .aviso-rodape-leave-active { transition: none; }
+}
+
+/* ---------- Cartões ---------- */
+.cartao-base, .aviso {
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  padding: 16px 20px;
+}
+.aviso { margin-bottom: 12px; }
+
+/* ---------- Lista de aulas ---------- */
+.concurso-atual {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.concurso-atual strong { font-size: 1.05rem; }
+.continuar {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 2px solid var(--destaque);
+  background: var(--superficie);
+  color: var(--texto);
+  margin-bottom: 8px;
+}
+.continuar .rotulo { color: var(--destaque); font-weight: 700; font-size: 0.8rem; letter-spacing: 0.04em; }
+.modulo { margin: 28px 0 0; font-size: 1.25rem; }
+.secao { margin: 18px 0 8px; font-size: 1rem; color: var(--texto-suave); font-weight: 600; }
+.aulas { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.item-aula {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--borda);
+  background: var(--superficie);
+  color: var(--texto);
+  padding: 12px 14px;
+}
+.item-aula:hover { border-color: var(--destaque); }
+.item-aula .marca { flex: none; width: 1.4em; text-align: center; color: var(--destaque); font-weight: 700; }
+.item-aula .corpo { flex: 1; min-width: 0; }
+.item-aula .titulo-aula { font-weight: 600; }
+.barra-progresso { height: 4px; border-radius: 2px; background: var(--superficie-2); overflow: hidden; margin-top: 6px; }
+.barra-progresso span { display: block; height: 100%; background: var(--destaque); }
+
+/* ---------- Aula ---------- */
+.voltar { margin-bottom: 12px; }
+.titulo-aula-tela { margin: 0 0 4px; font-size: 1.35rem; }
+.player { margin: 16px 0; }
+.player .tempos { display: flex; justify-content: space-between; color: var(--texto-suave); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.player input[type="range"] { width: 100%; accent-color: var(--destaque); margin: 8px 0 4px; }
+.controles { display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+.controles .pular { border: 1px solid var(--borda); background: var(--superficie); color: var(--texto); min-width: 64px; }
+.controles .tocar {
+  width: 64px; height: 64px; border-radius: 50%; padding: 0;
+  border: none; background: var(--destaque); color: var(--sobre-destaque); font-size: 1.4rem;
+}
+.velocidades { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 14px; }
+.velocidades button { padding: 4px 12px; border: 1px solid var(--borda); background: var(--superficie); color: var(--texto); font-size: 0.9rem; }
+.velocidades button.ativo { background: var(--destaque); border-color: var(--destaque); color: var(--sobre-destaque); font-weight: 600; }
+.abas { display: flex; gap: 8px; margin: 20px 0 8px; flex-wrap: wrap; }
+.abas button { border: 1px solid var(--borda); background: var(--superficie); color: var(--texto); }
+.abas button.ativo { border-color: var(--destaque); color: var(--destaque); font-weight: 600; }
+.texto-aula p { line-height: 1.65; margin: 0 0 14px; }
+.texto-aula p.titulo-bloco { font-weight: 700; margin-top: 22px; }
+.resumo h2, .resumo h3, .resumo h4 { margin: 18px 0 6px; }
+.resumo h2 { font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--texto-suave); }
+.resumo h3 { color: var(--destaque); font-size: 1.1rem; }
+.resumo ul { margin: 0; padding-left: 22px; }
+.resumo li { line-height: 1.6; margin: 2px 0; }
+.resumo li.nivel-2 { margin-left: 22px; list-style: circle; }
+.resumo code { background: var(--superficie-2); border-radius: 4px; padding: 0 4px; font-size: 0.92em; }
+.resumo p { line-height: 1.6; }
+.acoes-aula { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+
+/* ---------- Mini player ---------- */
+.mini-player {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  --recuo-largo: calc((100% - var(--largura)) / 2);
+  padding: 10px max(16px, var(--recuo-largo)) calc(10px + env(safe-area-inset-bottom));
+  background: var(--superficie);
+  border-top: 1px solid var(--borda);
+  box-shadow: 0 -1px 3px rgb(0 0 0 / 0.08);
+}
+.mini-player .corpo { flex: 1; min-width: 0; text-align: left; border: none; background: none; color: var(--texto); padding: 0; }
+.mini-player .tocar { width: 48px; height: 48px; border-radius: 50%; padding: 0; border: none; background: var(--destaque); color: var(--sobre-destaque); font-size: 1.1rem; }
+.com-mini-player { padding-bottom: 96px; }

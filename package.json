@@ -1,0 +1,22 @@
+{
+  "name": "aulas-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aulas por concurso no navegador, em áudio e texto, com progresso sincronizado pela conta única (Vue.js)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --no-warnings --test test/",
+    "icones": "node scripts/gerar-icones.js"
+  },
+  "dependencies": {
+    "vue": "^3.5.45"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.11",
+    "sharp": "^0.35.5",
+    "vite": "^8.3.8"
+  }
+}
