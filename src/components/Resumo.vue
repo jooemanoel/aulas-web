@@ -38,6 +38,19 @@ const grupos = computed(() => {
         <p v-for="(p, k) in g.paragrafos" :key="k"><Trechos :partes="p.partes" /></p>
       </blockquote>
       <hr v-else-if="g.tipo === 'separador'" />
+      <pre v-else-if="g.tipo === 'codigo'" class="codigo"><code>{{ g.texto }}</code></pre>
+      <div v-else-if="g.tipo === 'tabela'" class="tabela">
+        <table>
+          <thead>
+            <tr><th v-for="(c, k) in g.cabecalho" :key="k"><Trechos :partes="c" /></th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="(linha, j) in g.linhas" :key="j">
+              <td v-for="(c, k) in linha" :key="k"><Trechos :partes="c" /></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
       <p v-else>
         <Trechos :partes="g.partes" />
       </p>
