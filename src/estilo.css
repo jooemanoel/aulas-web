@@ -400,3 +400,10 @@ button:disabled { cursor: default; }
 .mini-player .corpo { flex: 1; min-width: 0; text-align: left; border: none; background: none; color: var(--texto); padding: 0; }
 .mini-player .tocar { width: 48px; height: 48px; border-radius: 50%; padding: 0; border: none; background: var(--destaque); color: var(--sobre-destaque); font-size: 1.1rem; }
 .com-mini-player { padding-bottom: 96px; }
+.resumo .negrito { font-weight: 700; }
+.resumo .italico { font-style: italic; }
+.resumo ol { margin: 0; padding-left: 26px; }
+.resumo ol li.nivel-2 { list-style: lower-alpha; }
+.resumo blockquote { margin: 10px 0; padding: 4px 14px; border-left: 3px solid var(--borda); background: var(--superficie-2); border-radius: 6px; }
+.resumo blockquote p { margin: 8px 0; }
+.resumo hr { border: 0; border-top: 1px solid var(--borda); margin: 18px 0; }

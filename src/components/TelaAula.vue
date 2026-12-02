@@ -1,6 +1,8 @@
 <script setup>
 // Uma aula: player do MP3, velocidade, texto da aula, resumo e "concluída".
+// O texto é a aula em texto formatado (aula.md), se houver; senão, o roteiro do áudio.
 import { computed, onMounted, ref, watch } from "vue";
+import { soTexto } from "../nucleo/conteudo.js";
 import { formatarTempo, paragrafos, rotuloItem } from "../nucleo/formatos.js";
 import { textoDaAula } from "../services/conteudo.js";
 import {
@@ -27,6 +29,8 @@ const props = defineProps({
 const emit = defineEmits(["voltar", "concluida"]);
 
 const VELOCIDADES = [0.8, 1, 1.25, 1.5, 1.75, 2];
+const formatado = !!props.aula.urlTexto;
+const soLeitura = soTexto(props.aula);
 const ativa = computed(() => aulaAtual.value?.id === props.aula.id);
 // Sem MP3 só há texto: abre direto nele.
 const aba = ref(props.aula.mp3 ? null : "texto"); // null | "texto" | "resumo"
@@ -41,7 +45,7 @@ onMounted(() => {
 watch(aba, async (qual) => {
   if (!qual || textos.value[qual] != null) return;
   try {
-    textos.value[qual] = await textoDaAula(props.aula, qual === "texto" ? "roteiro" : "resumo");
+    textos.value[qual] = await textoDaAula(props.aula, qual === "resumo" ? "resumo" : formatado ? "texto" : "roteiro");
   } catch (erro) {
     erros.value[qual] = erro.message;
   }
@@ -104,10 +108,10 @@ function alternarAba(qual) {
       </div>
       <p v-if="ativa && erroAudio" class="detalhe" role="alert">{{ erroAudio }}</p>
     </div>
-    <p v-else class="aviso">Esta aula ainda não tem áudio: leia o texto abaixo.</p>
+    <p v-else-if="!soLeitura" class="aviso">Esta aula ainda não tem áudio: leia o texto abaixo.</p>
 
     <div class="abas">
-      <button :class="{ ativo: aba === 'texto' }" @click="alternarAba('texto')">
+      <button v-if="!soLeitura" :class="{ ativo: aba === 'texto' }" @click="alternarAba('texto')">
         {{ aba === "texto" ? "Ocultar texto" : "Mostrar texto" }}
       </button>
       <button v-if="aula.resumo" :class="{ ativo: aba === 'resumo' }" @click="alternarAba('resumo')">
@@ -118,6 +122,7 @@ function alternarAba(qual) {
     <template v-if="aba">
       <p v-if="erros[aba]" class="aviso erro">{{ erros[aba] }}</p>
       <p v-else-if="textos[aba] == null" class="detalhe">Carregando…</p>
+      <div v-else-if="aba === 'texto' && formatado" class="cartao-base"><Resumo :markdown="textos.texto" /></div>
       <div v-else-if="aba === 'texto'" class="cartao-base texto-aula">
         <p v-for="(b, i) in blocos" :key="i" :class="{ 'titulo-bloco': b.titulo }">{{ b.t }}</p>
       </div>

@@ -2,6 +2,7 @@
 // Aulas do concurso agrupadas por módulo e seção do edital, com o progresso de cada uma.
 import { computed } from "vue";
 import { agruparPorSecao, formatarTempo, fracaoOuvida, rotuloItem } from "../nucleo/formatos.js";
+import { soTexto } from "../nucleo/conteudo.js";
 
 const props = defineProps({
   catalogo: { type: Object, required: true },
@@ -21,7 +22,7 @@ const concluidas = computed(() => props.catalogo.aulas.filter((a) => props.progr
 function descrever(aula) {
   const p = props.progresso.aulas[aula.id];
   if (p?.concluida) return "Concluída";
-  if (!aula.mp3) return "Só texto";
+  if (!aula.mp3) return soTexto(aula) ? "Aula em texto" : "Só texto";
   if (p?.posicao > 0 && p.total) return `${formatarTempo(p.posicao)} de ${formatarTempo(p.total)}`;
   return "Não iniciada";
 }

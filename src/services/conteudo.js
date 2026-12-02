@@ -1,7 +1,7 @@
 // Conteúdo das aulas, lido do GitHub Pages do repositório aulas-conteudo (ver nucleo/conteudo.js).
 // A última lista de concursos e o último catálogo de cada concurso ficam no localStorage,
 // para o app abrir sem internet. Roteiros e resumos ficam no cache do service worker.
-import { catalogoValido, prepararCatalogo, urlCatalogo, urlConcursos } from "../nucleo/conteudo.js";
+import { catalogoValido, prepararCatalogo, urlArquivo, urlCatalogo, urlConcursos } from "../nucleo/conteudo.js";
 import { gravarLocal, lerLocal } from "./armazenamento.js";
 
 // "no-cache": o navegador sempre confere com o servidor (o Pages guarda por 10 minutos).
@@ -37,11 +37,13 @@ export async function atualizarCatalogo(concurso) {
   return prepararCatalogo(catalogo);
 }
 
-/** Roteiro ou resumo da aula (o endereço já leva o hash da versão publicada). */
+const NOME_TIPO = { roteiro: "texto", resumo: "resumo", texto: "texto" };
+
+/** Roteiro, resumo ou aula em texto formatado (aula.md); o endereço já leva o hash da versão publicada. */
 export async function textoDaAula(aula, tipo = "roteiro") {
   try {
-    return await buscar(tipo === "roteiro" ? aula.urlRoteiro : aula.urlResumo, "texto");
+    return await buscar(urlArquivo(aula, tipo), "texto");
   } catch (erro) {
-    throw new Error(`Não consegui baixar o ${tipo === "roteiro" ? "texto" : "resumo"} da aula (${erro?.message || erro}).`);
+    throw new Error(`Não consegui baixar o ${NOME_TIPO[tipo]} da aula (${erro?.message || erro}).`);
   }
 }

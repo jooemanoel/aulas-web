@@ -1,17 +1,22 @@
 <script setup>
-// Resumo da aula em Markdown simples (ver nucleo/markdown.js, o mesmo parser do app).
+// Markdown simples (ver nucleo/markdown.js, o mesmo parser do app): o resumo da aula e a aula em texto formatado.
 import { computed } from "vue";
 import { blocosMarkdown } from "../nucleo/markdown.js";
 import Trechos from "./Trechos.vue";
 
 const props = defineProps({ markdown: { type: String, required: true } });
 
-// Itens seguidos viram uma lista só.
+// Itens seguidos viram uma lista só (numerada ou não); citações seguidas, um quadro só.
 const grupos = computed(() => {
   const saida = [];
   for (const b of blocosMarkdown(props.markdown)) {
-    if (b.tipo === "item" && saida.at(-1)?.tipo === "lista") saida.at(-1).itens.push(b);
-    else if (b.tipo === "item") saida.push({ tipo: "lista", itens: [b] });
+    const ultimo = saida.at(-1);
+    if (b.tipo === "item") {
+      const tipo = b.numero && b.nivel === 1 ? "numerada" : "lista";
+      if (ultimo?.tipo === tipo || (ultimo?.tipo === "numerada" && b.nivel === 2)) ultimo.itens.push(b);
+      else saida.push({ tipo, inicio: Number(b.numero) || 1, itens: [b] });
+    } else if (b.tipo === "citacao" && ultimo?.tipo === "quadro") ultimo.paragrafos.push(b);
+    else if (b.tipo === "citacao") saida.push({ tipo: "quadro", paragrafos: [b] });
     else saida.push(b);
   }
   return saida;
@@ -24,11 +29,15 @@ const grupos = computed(() => {
       <component :is="`h${g.nivel + 1}`" v-if="g.tipo === 'titulo'">
         <Trechos :partes="g.partes" />
       </component>
-      <ul v-else-if="g.tipo === 'lista'">
+      <component :is="g.tipo === 'numerada' ? 'ol' : 'ul'" v-else-if="g.tipo === 'lista' || g.tipo === 'numerada'" :start="g.tipo === 'numerada' ? g.inicio : undefined">
         <li v-for="(item, k) in g.itens" :key="k" :class="{ 'nivel-2': item.nivel === 2 }">
           <Trechos :partes="item.partes" />
         </li>
-      </ul>
+      </component>
+      <blockquote v-else-if="g.tipo === 'quadro'">
+        <p v-for="(p, k) in g.paragrafos" :key="k"><Trechos :partes="p.partes" /></p>
+      </blockquote>
+      <hr v-else-if="g.tipo === 'separador'" />
       <p v-else>
         <Trechos :partes="g.partes" />
       </p>

@@ -8,6 +8,7 @@ import EscolhaConcurso from "./components/EscolhaConcurso.vue";
 import ListaAulas from "./components/ListaAulas.vue";
 import MiniPlayer from "./components/MiniPlayer.vue";
 import TelaAula from "./components/TelaAula.vue";
+import { soTexto } from "./nucleo/conteudo.js";
 import TelaLogin from "./components/TelaLogin.vue";
 import { aviso, avisar } from "./composables/useAviso.js";
 import { encerrarSessao, usuario } from "./composables/useConta.js";
@@ -83,6 +84,8 @@ function escolherConcurso(id) {
 // Abrir uma aula entra no histórico do navegador: o "voltar" do navegador volta para a lista.
 function abrirAula(a) {
   aberta.value = a.id;
+  // Aulas com áudio viram "a última" ao tocar; as em texto, ao abrir.
+  if (soTexto(a)) atualizarGeral({ ultima: a.id });
   history.pushState({ aula: a.id }, "");
   window.scrollTo(0, 0);
 }
