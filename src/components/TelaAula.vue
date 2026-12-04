@@ -1,7 +1,8 @@
 <script setup>
 // Uma aula: player do MP3, velocidade, texto da aula, resumo e "concluída".
 // O texto é a aula em texto formatado (aula.md), se houver; senão, o roteiro do áudio.
-import { computed, onMounted, ref, watch } from "vue";
+// No fim, o botão da próxima aula da lista.
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { soTexto } from "../nucleo/conteudo.js";
 import { formatarTempo, paragrafos, rotuloItem } from "../nucleo/formatos.js";
 import { textoDaAula } from "../services/conteudo.js";
@@ -25,8 +26,9 @@ const props = defineProps({
   aula: { type: Object, required: true },
   grupos: { type: Object, required: true },
   p: { type: Object, default: null },
+  proxima: { type: Object, default: null },
 });
-const emit = defineEmits(["voltar", "concluida"]);
+const emit = defineEmits(["voltar", "concluida", "proxima", "player-visivel"]);
 
 const VELOCIDADES = [0.8, 1, 1.25, 1.5, 1.75, 2];
 const formatado = !!props.aula.urlTexto;
@@ -59,6 +61,25 @@ const blocos = computed(() =>
 const mostrarTempo = computed(() => (ativa.value ? tempo.value : props.p?.posicao || 0));
 const mostrarDuracao = computed(() => (ativa.value && duracao.value ? duracao.value : props.p?.total || 0));
 
+// Avisa o App se o player desta aula está visível. Quando não está (rolou o texto ou
+// outra aula está tocando), o App mostra o mini player no rodapé.
+const elPlayer = ref(null);
+// A aula abre no topo, com o player na vista; o observador corrige ao rolar.
+const playerNaVista = ref(true);
+let observador = null;
+onMounted(() => {
+  if (!elPlayer.value) return;
+  // A margem de baixo desconta a altura do próprio mini player.
+  observador = new IntersectionObserver(([e]) => (playerNaVista.value = e.isIntersecting), { rootMargin: "0px 0px -90px 0px" });
+  observador.observe(elPlayer.value);
+});
+onUnmounted(() => observador?.disconnect());
+watch(
+  () => ativa.value && playerNaVista.value,
+  (v) => emit("player-visivel", v),
+  { immediate: true }
+);
+
 function tocar() {
   if (ativa.value) alternar();
   else abrir(props.aula, { tocar: true });
@@ -75,7 +96,7 @@ function alternarAba(qual) {
     <p class="detalhe" style="margin: 0">{{ aula.secao }} · {{ grupos[aula.secao] ?? "" }}</p>
     <h2 class="titulo-aula-tela">{{ rotuloItem(aula) }} · {{ aula.titulo }}</h2>
 
-    <div v-if="aula.mp3" class="cartao-base player">
+    <div v-if="aula.mp3" ref="elPlayer" class="cartao-base player">
       <p v-if="!ativa && tocando" class="detalhe" style="margin-top: 0">
         Outra aula está tocando. Toque em ▶ para trocar para esta.
       </p>
@@ -133,5 +154,11 @@ function alternarAba(qual) {
       <button v-if="!p?.concluida" class="botao-secundario" @click="emit('concluida', true)">Marcar como concluída</button>
       <button v-else class="botao-secundario" @click="emit('concluida', false)">Concluída ✓ · desfazer</button>
     </div>
+
+    <button v-if="proxima" class="cartao-base proxima-aula" @click="emit('proxima')">
+      <span class="rotulo">Próxima aula</span>
+      <span class="titulo-proxima">{{ rotuloItem(proxima) }} · {{ proxima.titulo }}</span>
+      <span class="seta" aria-hidden="true">›</span>
+    </button>
   </section>
 </template>

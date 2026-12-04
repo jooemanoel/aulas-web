@@ -1,5 +1,5 @@
 <script setup>
-// Player fixo no rodapé da lista, para continuar ouvindo enquanto navega.
+// Player fixo no rodapé, para continuar ouvindo enquanto navega ou lê o texto da aula.
 import { alternar, aulaAtual, duracao, tempo, tocando } from "../composables/useReprodutor.js";
 import { formatarTempo, rotuloItem } from "../nucleo/formatos.js";
 

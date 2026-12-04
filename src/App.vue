@@ -1,5 +1,7 @@
 <script setup>
-// Componente raiz: escolha do concurso → lista de aulas ↔ aula, com mini player na lista.
+// Componente raiz: escolha do concurso → lista de aulas ↔ aula, com mini player no rodapé.
+// Na aula, o mini player aparece quando o player da própria aula sai da vista (ao rolar o
+// texto) ou quando o áudio que toca é de outra aula.
 // O conteúdo vem do aulas-conteudo (GitHub Pages e releases); o progresso, do localStorage e,
 // com login, da aulas-api.
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
@@ -23,6 +25,8 @@ const escolhendo = ref(false);
 const aberta = ref(null); // id da aula na tela
 const atualizando = ref(false);
 const catalogo = ref(null);
+// A tela da aula avisa se o player dela está visível.
+const playerNaTela = ref(false);
 
 // Concurso atual: o escolhido (sincronizado com a conta) ou, se só existe um, ele.
 const concursoId = computed(
@@ -35,6 +39,16 @@ const aula = computed(() => {
   if (!aberta.value || entrando.value || telaConcursos.value) return null;
   return catalogo.value?.aulas.find((a) => a.id === aberta.value) ?? (aulaAtual.value?.id === aberta.value ? aulaAtual.value : null);
 });
+
+// Próxima aula na ordem da lista (a aula aberta pode ser de outro concurso: aí não há).
+const proxima = computed(() => {
+  const aulas = catalogo.value?.aulas ?? [];
+  const i = aula.value ? aulas.findIndex((a) => a.id === aula.value.id) : -1;
+  return i >= 0 ? (aulas[i + 1] ?? null) : null;
+});
+const mostrarMiniPlayer = computed(
+  () => !!aulaAtual.value && !entrando.value && !telaConcursos.value && !(aula.value && playerNaTela.value)
+);
 
 const titulo = computed(() =>
   entrando.value ? "Conta" : telaConcursos.value ? "Concursos" : aula.value ? rotuloItem(aula.value) : "Aulas"
@@ -83,11 +97,17 @@ function escolherConcurso(id) {
 
 // Abrir uma aula entra no histórico do navegador: o "voltar" do navegador volta para a lista.
 function abrirAula(a) {
+  playerNaTela.value = false;
   aberta.value = a.id;
   // Aulas com áudio viram "a última" ao tocar; as em texto, ao abrir.
   if (soTexto(a)) atualizarGeral({ ultima: a.id });
   history.pushState({ aula: a.id }, "");
   window.scrollTo(0, 0);
+}
+// No mini player: a aula que toca é a da tela → volta ao player dela; senão, abre a aula.
+function abrirPeloMiniPlayer(a) {
+  if (aula.value?.id === a.id) window.scrollTo({ top: 0, behavior: "smooth" });
+  else abrirAula(a);
 }
 function voltarParaLista() {
   if (history.state?.aula) history.back();
@@ -125,7 +145,7 @@ onUnmounted(() => window.removeEventListener("popstate", aoNavegar));
     @sair="encerrarSessao"
   />
 
-  <main class="pagina" :class="{ 'com-mini-player': aulaAtual && !aula }">
+  <main class="pagina" :class="{ 'com-mini-player': !!aulaAtual }">
     <TelaLogin v-if="entrando" @voltar="entrando = false" />
 
     <template v-else-if="telaConcursos">
@@ -139,7 +159,10 @@ onUnmounted(() => window.removeEventListener("popstate", aoNavegar));
       :aula="aula"
       :grupos="catalogo?.grupos ?? {}"
       :p="progresso.aulas[aula.id]"
+      :proxima="proxima"
       @voltar="voltarParaLista"
+      @proxima="abrirAula(proxima)"
+      @player-visivel="(v) => (playerNaTela = v)"
       @concluida="(c) => marcarConcluida(aula, c)"
     />
 
@@ -165,7 +188,7 @@ onUnmounted(() => window.removeEventListener("popstate", aoNavegar));
     />
   </main>
 
-  <MiniPlayer v-if="!aula && !entrando && !telaConcursos" @abrir="abrirAula" />
+  <MiniPlayer v-if="mostrarMiniPlayer" @abrir="abrirPeloMiniPlayer" />
 
   <Transition name="aviso-rodape">
     <p v-if="aviso" class="aviso-rodape" :class="aviso.tipo" role="status" aria-live="polite">{{ aviso.texto }}</p>
