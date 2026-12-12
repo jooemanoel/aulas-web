@@ -24,11 +24,11 @@ import Resumo from "./Resumo.vue";
 
 const props = defineProps({
   aula: { type: Object, required: true },
-  grupos: { type: Object, required: true },
+  disciplina: { type: String, default: "" }, // nome completo: na barra ele pode aparecer cortado
   p: { type: Object, default: null },
   proxima: { type: Object, default: null },
 });
-const emit = defineEmits(["voltar", "concluida", "proxima", "player-visivel"]);
+const emit = defineEmits(["concluida", "proxima", "player-visivel"]);
 
 const VELOCIDADES = [0.8, 1, 1.25, 1.5, 1.75, 2];
 const formatado = !!props.aula.urlTexto;
@@ -69,8 +69,8 @@ const playerNaVista = ref(true);
 let observador = null;
 onMounted(() => {
   if (!elPlayer.value) return;
-  // A margem de baixo desconta a altura do próprio mini player.
-  observador = new IntersectionObserver(([e]) => (playerNaVista.value = e.isIntersecting), { rootMargin: "0px 0px -90px 0px" });
+  // As margens descontam a barra de cima e, embaixo, a barra inferior com o mini player.
+  observador = new IntersectionObserver(([e]) => (playerNaVista.value = e.isIntersecting), { rootMargin: "-56px 0px -120px 0px" });
   observador.observe(elPlayer.value);
 });
 onUnmounted(() => observador?.disconnect());
@@ -92,8 +92,7 @@ function alternarAba(qual) {
 
 <template>
   <section>
-    <button class="botao-link voltar" @click="emit('voltar')">← Todas as aulas</button>
-    <p class="detalhe" style="margin: 0">{{ aula.secao }} · {{ grupos[aula.secao] ?? "" }}</p>
+    <p class="detalhe disciplina-aula">{{ disciplina }}</p>
     <h2 class="titulo-aula-tela">{{ rotuloItem(aula) }} · {{ aula.titulo }}</h2>
 
     <div v-if="aula.mp3" ref="elPlayer" class="cartao-base player">

@@ -1,48 +1,54 @@
 <script setup>
-// Barra superior, no mesmo padrão do listas e do fatura: título, chip "Offline",
-// indicador de sincronização e o botão da conta (entrar ou sair).
-// Diferente deles, o login aqui é opcional: sem conta, o botão abre a tela de login.
+// Barra superior, no modelo do app da Bíblia: curso, disciplina e aula (cada um abre a sua
+// janela) e, à direita, a conta. Sem curso escolhido ou no login, mostra só um título.
+// O estado da sincronização é um ponto colorido no ícone da conta; os detalhes ficam na janela.
+import { computed } from "vue";
 import Icone from "./Icone.vue";
 
-defineProps({
-  titulo: { type: String, default: "Aulas" },
-  logado: { type: Boolean, default: false },
-  // estado da sincronização (ver useProgresso.js)
+const props = defineProps({
+  titulo: { type: String, default: null }, // no lugar dos seletores
+  curso: { type: String, default: "" },
+  disciplina: { type: String, default: "" },
+  aula: { type: String, default: "" },
+  usuario: { type: Object, default: null },
   sincronizacao: { type: Object, required: true },
-  // a tela de login está aberta (o botão "Entrar" some)
-  entrando: { type: Boolean, default: false },
+  mostrarConta: { type: Boolean, default: true },
 });
-defineEmits(["entrar", "sair"]);
+defineEmits(["abrir"]);
+
+const ESTADOS = { pendente: "sem conexão", erro: "erro ao sincronizar", sincronizando: "sincronizando" };
+const estado = computed(() => (props.usuario ? ESTADOS[props.sincronizacao.estado] : null));
+const rotuloConta = computed(() =>
+  props.usuario ? `Conta de ${props.usuario.nome}${estado.value ? ` (${estado.value})` : ""}` : "Conta"
+);
 </script>
 
 <template>
-  <header class="barra nao-imprimir">
-    <h1 class="titulo-barra reticencias">{{ titulo }}</h1>
-    <span
-      v-if="logado && sincronizacao.estado === 'pendente'"
-      class="chip-offline"
-      title="Sem conexão: o progresso fica neste navegador e é enviado depois"
-    >
-      Offline
-    </span>
-
-    <span class="carregando" :class="{ visivel: sincronizacao.estado === 'sincronizando' }" role="status">
-      <span v-if="sincronizacao.estado === 'sincronizando'" class="oculto">Sincronizando…</span>
-    </span>
-
-    <nav class="acoes-barra" aria-label="Conta">
-      <button v-if="logado" class="botao-icone" title="Sair" aria-label="Sair" @click="$emit('sair')">
-        <Icone nome="sair" />
+  <header class="barra barra-superior">
+    <h1 v-if="titulo" class="titulo-barra reticencias">{{ titulo }}</h1>
+    <template v-else>
+      <button class="botao-barra" :aria-label="`Escolher curso. Atual: ${curso}`" @click="$emit('abrir', 'curso')">
+        <span class="reticencias">{{ curso }}</span><Icone nome="expandir" />
       </button>
       <button
-        v-else-if="!entrando"
-        class="botao-icone"
-        title="Entrar para sincronizar o progresso"
-        aria-label="Entrar"
-        @click="$emit('entrar')"
+        v-if="disciplina"
+        class="botao-barra botao-disciplina"
+        :aria-label="`Escolher disciplina. Atual: ${disciplina}`"
+        :title="disciplina"
+        @click="$emit('abrir', 'disciplina')"
       >
-        <Icone nome="entrar" />
+        <span class="reticencias">{{ disciplina }}</span><Icone nome="expandir" />
       </button>
-    </nav>
+      <span v-else class="botao-disciplina"></span>
+      <button v-if="aula" class="botao-barra botao-aula" :aria-label="`Escolher aula. Atual: ${aula}`" @click="$emit('abrir', 'aula')">
+        {{ aula }}<Icone nome="expandir" />
+      </button>
+    </template>
+
+    <button v-if="mostrarConta" class="botao-icone botao-conta" :aria-label="rotuloConta" :title="rotuloConta" @click="$emit('abrir', 'conta')">
+      <span v-if="usuario" class="inicial" aria-hidden="true">{{ usuario.nome.charAt(0).toUpperCase() }}</span>
+      <Icone v-else nome="conta" />
+      <span v-if="estado" class="ponto" :class="sincronizacao.estado" aria-hidden="true"></span>
+    </button>
   </header>
 </template>

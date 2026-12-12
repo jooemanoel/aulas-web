@@ -1,6 +1,6 @@
 {
   "name": "aulas-web",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Aulas por concurso no navegador, em áudio e texto, com progresso sincronizado pela conta única (Vue.js)",
   "type": "module",

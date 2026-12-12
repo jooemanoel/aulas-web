@@ -7,7 +7,10 @@
 // original e volta para onde estava.
 //
 // A posição vai para o progresso a cada SALVAR_A_CADA segundos tocando, ao pausar e ao fim.
-import { computed, ref } from "vue";
+// O app abre já na última aula, com o áudio carregado: enquanto ninguém toca nem mexe na
+// barra ("mexeu"), nada é gravado. Senão, só abrir o site gravaria a posição deste navegador
+// por cima da que veio de outro aparelho.
+import { computed, ref, watch } from "vue";
 import { atualizarAula, atualizarGeral, progresso } from "./useProgresso.js";
 
 const SALVAR_A_CADA = 5;
@@ -26,10 +29,11 @@ export const velocidade = computed(() => progresso.value.velocidade || 1);
 let buscaPendente = null; // posição a aplicar quando os metadados chegarem
 let ultimaGravacao = 0;
 let tentativasRecarga = 0;
+let mexeu = false; // tocou ou mudou a posição desde que a aula foi aberta
 
 function salvarPosicao() {
   const aula = aulaAtual.value;
-  if (!aula || buscaPendente != null || !audio.duration) return;
+  if (!aula || !mexeu || buscaPendente != null || !audio.duration) return;
   atualizarAula(aula.id, { modo: "audio", posicao: audio.currentTime, total: audio.duration });
   ultimaGravacao = audio.currentTime;
 }
@@ -94,12 +98,12 @@ export function abrir(aula, { tocar = false } = {}) {
     tempo.value = buscaPendente;
     duracao.value = p?.total || 0;
     tentativasRecarga = 0;
+    mexeu = false;
     erroAudio.value = null;
     carregando.value = true;
     aulaAtual.value = aula;
     audio.src = aula.urlMp3;
     audio.load();
-    atualizarGeral({ ultima: aula.id });
     configurarSessaoDeMidia(aula);
   }
   if (tocar) alternar(true);
@@ -111,6 +115,8 @@ export function alternar(forcarTocar = false) {
     audio.pause();
     return;
   }
+  mexeu = true;
+  atualizarGeral({ ultima: aulaAtual.value.id });
   if (audio.ended) audio.currentTime = 0;
   audio.play().catch((erro) => {
     if (erro?.name !== "AbortError") erroAudio.value = "O navegador não deixou tocar. Toque no botão de novo.";
@@ -119,11 +125,13 @@ export function alternar(forcarTocar = false) {
 
 export function pular(segundos) {
   if (!audio?.duration) return;
+  mexeu = true;
   audio.currentTime = Math.min(Math.max(0, audio.currentTime + segundos), Math.max(0, audio.duration - 1));
 }
 
 export function irPara(segundos) {
   if (!audio?.duration) return;
+  mexeu = true;
   audio.currentTime = Math.min(Math.max(0, segundos), audio.duration);
   salvarPosicao();
 }
@@ -132,6 +140,21 @@ export function mudarVelocidade(v) {
   atualizarGeral({ velocidade: v });
   if (audio) audio.playbackRate = v;
 }
+
+// Posição mais recente vinda de outro aparelho, com a aula aberta e ainda não tocada aqui.
+watch(
+  () => {
+    const p = progresso.value.aulas[aulaAtual.value?.id];
+    return p && !p.concluida ? p.posicao : null;
+  },
+  (posicao) => {
+    if (!audio || mexeu || posicao == null) return;
+    tempo.value = posicao;
+    ultimaGravacao = posicao;
+    if (audio.readyState >= 1 && buscaPendente == null) audio.currentTime = posicao;
+    else buscaPendente = posicao;
+  }
+);
 
 /** Aplica a velocidade vinda de outro aparelho pela sincronização. */
 export function aplicarVelocidade() {

@@ -3,7 +3,11 @@
 Versão para navegador do app **Aulas** ([aulas-mobile](https://github.com/jooemanoel/aulas-mobile)), em Vue.js.
 Publicada no GitHub Pages: <https://jooemanoel.github.io/aulas-web/>
 
-- Escolha do concurso (sincronizada com a conta), aulas por seção do edital e "Continuar".
+- Visual no modelo do app da Bíblia: a barra de cima escolhe **curso**, **disciplina** e **aula**, e a de baixo tem
+  tamanho do texto, tema e aula anterior/próxima. O app abre direto na última aula do curso.
+- "Curso" é o que o conteúdo chama de concurso: vale também para conhecimentos gerais e para a escola (categoria, sigla e
+  numeração simples vêm do `concurso.json`, ver o README do aulas-conteudo).
+- O ícone à direita da barra de cima abre a conta: entrar, sair, sincronização e "Atualizar lista de aulas".
 - Player com ±15/30 s, barra de posição, velocidade de 0,8x a 2x, teclas de mídia e tela de bloqueio (Media Session).
 - Texto da aula e resumo.
 - **Conta opcional** (a conta única, a mesma dos outros apps): o progresso é sincronizado pela
@@ -26,7 +30,7 @@ O service worker (`public/sw.js`) busca o conteúdo **na rede primeiro**: ele fi
 ## Código compartilhado com o mobile
 
 `src/nucleo/` é cópia do `aulas-mobile/src/nucleo/` (funções puras, com os mesmos testes em `test/`):
-`conteudo.js` (endereços e preparo do catálogo), `sincronia.js` (mescla do progresso), `formatos.js` e `markdown.js`.
+`conteudo.js` (endereços e preparo do catálogo), `navegacao.js` (curso, disciplina e aula; ainda só no web), `sincronia.js` (mescla do progresso), `formatos.js` e `markdown.js`.
 Ao mudar um deles, copie para o outro projeto.
 
 ## Rodar
