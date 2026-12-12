@@ -1,6 +1,6 @@
 <script setup>
 // Componente raiz, no modelo do app da Bíblia: barra superior (curso, disciplina, aula e conta),
-// a aula no meio e a barra inferior (texto, tema, anterior e próxima). As escolhas abrem janelas.
+// a aula no meio e a barra inferior (texto, tema, busca, anterior e próxima). As escolhas abrem janelas.
 // O app abre direto na última aula do curso. O mini player aparece, acima da barra inferior,
 // quando o player da aula sai da vista ou quando o áudio que toca é de outra aula.
 // O conteúdo vem do aulas-conteudo (GitHub Pages e releases); o progresso, do localStorage e,
@@ -8,6 +8,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import BarraInferior from "./components/BarraInferior.vue";
 import BarraSuperior from "./components/BarraSuperior.vue";
+import BuscaTexto from "./components/BuscaTexto.vue";
 import Janela from "./components/Janela.vue";
 import ListaAulas from "./components/ListaAulas.vue";
 import ListaCursos from "./components/ListaCursos.vue";
@@ -31,9 +32,10 @@ const entrando = ref(false);
 const aberta = ref(null); // id da aula na tela; null = a inicial do curso
 const playerNaTela = ref(false); // a tela da aula avisa se o player dela está visível
 
-/** Janela aberta: "curso", "disciplina", "aula", "conta" ou null. */
+/** Janela aberta: "curso", "disciplina", "aula", "busca", "conta" ou null. */
 const janela = ref(null);
 const disciplinaVista = ref(null); // seção mostrada na janela de aulas
+const destino = ref(null); // trecho escolhido na busca: { aula, bloco }
 
 // ---------- Curso, disciplina e aula atuais ----------
 
@@ -153,7 +155,7 @@ const fecharJanela = () => (janela.value = null);
 
 const tituloJanela = computed(
   () =>
-    ({ curso: "Curso", disciplina: "Disciplina", aula: disciplinaDaJanela.value?.rotulo ?? "Aula", conta: "Conta" })[janela.value] ?? ""
+    ({ curso: "Curso", disciplina: "Disciplina", aula: disciplinaDaJanela.value?.rotulo ?? "Aula", busca: `Buscar em ${siglaCurso(curso.value)}`, conta: "Conta" })[janela.value] ?? ""
 );
 
 function escolherCurso(id) {
@@ -174,10 +176,27 @@ function escolherDisciplina(d) {
 // Cada aula aberta entra no histórico do navegador.
 function abrirAula(a) {
   fecharJanela();
+  destino.value = null;
   if (a.id === aberta.value) return;
   aberta.value = a.id;
   atualizarGeral({ ultima: a.id, concurso: a.concurso });
   history.pushState({ aula: a.id }, "");
+}
+
+// Resultado da busca: abre a aula no trecho (ou no começo, se o escolhido foi o título).
+function abrirResultado(a, bloco) {
+  const mesma = a.id === aula.value?.id;
+  abrirAula(a);
+  if (bloco != null) destino.value = { aula: a.id, bloco };
+  else if (mesma) window.scrollTo(0, 0);
+}
+
+// Teclado: "/" abre a busca, fora dos campos de texto.
+function aoTeclar(e) {
+  if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || janela.value || !aulas.value.length || !emLeitura.value) return;
+  if (e.target.closest?.("input:not([type=range]), textarea")) return;
+  e.preventDefault();
+  abrirJanela("busca");
 }
 
 // No mini player: a aula que toca é a da tela → volta ao player dela; senão, abre a aula.
@@ -190,6 +209,7 @@ function aoNavegar(evento) {
   const id = evento.state?.aula ?? null;
   fecharJanela();
   entrando.value = false;
+  destino.value = null;
   aberta.value = id;
   if (id) atualizarGeral({ concurso: cursoDaAula(id) });
 }
@@ -213,13 +233,17 @@ watch(() => progresso.value.velocidade, aplicarVelocidade);
 
 onMounted(() => {
   window.addEventListener("popstate", aoNavegar);
+  window.addEventListener("keydown", aoTeclar);
   atualizarConcursos()
     .then((c) => (cursos.value = c))
     .catch(() => {
       if (!cursos.value.length) avisar("Sem conexão: não consegui buscar a lista de cursos.", "erro");
     });
 });
-onUnmounted(() => window.removeEventListener("popstate", aoNavegar));
+onUnmounted(() => {
+  window.removeEventListener("popstate", aoNavegar);
+  window.removeEventListener("keydown", aoTeclar);
+});
 </script>
 
 <template>
@@ -250,6 +274,7 @@ onUnmounted(() => window.removeEventListener("popstate", aoNavegar));
       :disciplina="disciplina?.rotulo"
       :p="progresso.aulas[aula.id]"
       :proxima="proxima"
+      :destino="destino?.aula === aula.id ? destino : null"
       @proxima="abrirAula(proxima)"
       @player-visivel="(v) => (playerNaTela = v)"
       @concluida="(c) => marcarConcluida(aula, c)"
@@ -266,9 +291,9 @@ onUnmounted(() => window.removeEventListener("popstate", aoNavegar));
   </main>
 
   <MiniPlayer v-if="mostrarMiniPlayer" @abrir="abrirPeloMiniPlayer" />
-  <BarraInferior v-if="emLeitura" :anterior="anterior" :proxima="proxima" @abrir="abrirAula" />
+  <BarraInferior v-if="emLeitura" :anterior="anterior" :proxima="proxima" @abrir="abrirAula" @buscar="abrirJanela('busca')" />
 
-  <Janela :titulo="tituloJanela" :aberta="janela !== null" @fechar="fecharJanela">
+  <Janela :titulo="tituloJanela" :aberta="janela !== null" :alta="janela === 'busca'" @fechar="fecharJanela">
     <ListaCursos v-if="janela === 'curso'" :cursos="cursos" :atual="cursoId" :progresso="progresso" @escolher="escolherCurso" />
     <ListaDisciplinas
       v-else-if="janela === 'disciplina'"
@@ -284,6 +309,7 @@ onUnmounted(() => window.removeEventListener("popstate", aoNavegar));
       :progresso="progresso"
       @escolher="abrirAula"
     />
+    <BuscaTexto v-else-if="janela === 'busca'" :aulas="aulas" @escolher="abrirResultado" />
     <PainelConta
       v-else-if="janela === 'conta'"
       :usuario="usuario"

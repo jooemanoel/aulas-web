@@ -1,5 +1,5 @@
 <script setup>
-// Barra inferior, no modelo do app da Bíblia: tamanho do texto, tema e aula anterior/próxima.
+// Barra inferior, no modelo do app da Bíblia: tamanho do texto, tema, busca e aula anterior/próxima.
 import Icone from "./Icone.vue";
 import { rotuloItem } from "../nucleo/formatos.js";
 import { FONTE_MAX, FONTE_MIN, alternarTema, aumentarFonte, diminuirFonte, tamanhoFonte, tema } from "../composables/usePreferencias.js";
@@ -8,7 +8,7 @@ defineProps({
   anterior: { type: Object, default: null },
   proxima: { type: Object, default: null },
 });
-defineEmits(["abrir"]);
+defineEmits(["abrir", "buscar"]);
 
 const nome = (aula) => `${rotuloItem(aula)} · ${aula.titulo}`;
 </script>
@@ -23,14 +23,19 @@ const nome = (aula) => `${rotuloItem(aula)} · ${aula.titulo}`;
         <Icone nome="fonteMaior" />
       </button>
     </div>
-    <button
-      class="botao-icone"
-      :aria-label="tema === 'escuro' ? 'Usar tema claro' : 'Usar tema escuro'"
-      :title="tema === 'escuro' ? 'Tema claro' : 'Tema escuro'"
-      @click="alternarTema"
-    >
-      <Icone :nome="tema === 'escuro' ? 'temaClaro' : 'temaEscuro'" />
-    </button>
+    <div class="grupo">
+      <button
+        class="botao-icone"
+        :aria-label="tema === 'escuro' ? 'Usar tema claro' : 'Usar tema escuro'"
+        :title="tema === 'escuro' ? 'Tema claro' : 'Tema escuro'"
+        @click="alternarTema"
+      >
+        <Icone :nome="tema === 'escuro' ? 'temaClaro' : 'temaEscuro'" />
+      </button>
+      <button class="botao-icone" aria-label="Buscar nas aulas" title="Buscar nas aulas (/)" @click="$emit('buscar')">
+        <Icone nome="buscar" />
+      </button>
+    </div>
     <div class="grupo">
       <button
         class="botao-icone"

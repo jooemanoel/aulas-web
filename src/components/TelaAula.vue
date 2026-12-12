@@ -2,7 +2,7 @@
 // Uma aula: player do MP3, velocidade, texto da aula, resumo e "concluída".
 // O texto é a aula em texto formatado (aula.md), se houver; senão, o roteiro do áudio.
 // No fim, o botão da próxima aula da lista.
-import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { soTexto } from "../nucleo/conteudo.js";
 import { formatarTempo, paragrafos, rotuloItem } from "../nucleo/formatos.js";
 import { textoDaAula } from "../services/conteudo.js";
@@ -27,6 +27,7 @@ const props = defineProps({
   disciplina: { type: String, default: "" }, // nome completo: na barra ele pode aparecer cortado
   p: { type: Object, default: null },
   proxima: { type: Object, default: null },
+  destino: { type: Object, default: null }, // { bloco }: trecho escolhido na busca
 });
 const emit = defineEmits(["concluida", "proxima", "player-visivel"]);
 
@@ -36,6 +37,7 @@ const soLeitura = soTexto(props.aula);
 const ativa = computed(() => aulaAtual.value?.id === props.aula.id);
 // Sem MP3 só há texto: abre direto nele.
 const aba = ref(props.aula.mp3 ? null : "texto"); // null | "texto" | "resumo"
+let rolado = null; // último destino já mostrado
 const textos = ref({ texto: null, resumo: null });
 const erros = ref({ texto: null, resumo: null });
 
@@ -52,6 +54,26 @@ watch(aba, async (qual) => {
     erros.value[qual] = erro.message;
   }
 }, { immediate: true });
+
+// Trecho escolhido na busca: abre o texto, rola até o bloco e o destaca. Cada escolha é um objeto
+// novo: escolher o mesmo trecho outra vez também rola.
+const raiz = ref(null);
+watch(
+  () => [props.destino, props.destino && textos.value.texto],
+  async ([destino, texto]) => {
+    raiz.value?.querySelector(".destacado")?.classList.remove("destacado");
+    if (!destino) return;
+    aba.value = "texto";
+    if (texto == null || rolado === destino) return; // volta aqui quando o texto chegar
+    rolado = destino;
+    await nextTick();
+    const el = raiz.value?.querySelector(`[data-bloco="${destino.bloco}"]`);
+    if (!el) return;
+    el.classList.add("destacado");
+    el.scrollIntoView({ block: "start" });
+  },
+  { immediate: true, flush: "post" }
+);
 
 // Linhas em maiúsculas são os títulos dos blocos do roteiro.
 const blocos = computed(() =>
@@ -91,7 +113,7 @@ function alternarAba(qual) {
 </script>
 
 <template>
-  <section>
+  <section ref="raiz">
     <p class="detalhe disciplina-aula">{{ disciplina }}</p>
     <h2 class="titulo-aula-tela">{{ rotuloItem(aula) }} · {{ aula.titulo }}</h2>
 
@@ -144,7 +166,7 @@ function alternarAba(qual) {
       <p v-else-if="textos[aba] == null" class="detalhe">Carregando…</p>
       <div v-else-if="aba === 'texto' && formatado" class="cartao-base"><Resumo :markdown="textos.texto" /></div>
       <div v-else-if="aba === 'texto'" class="cartao-base texto-aula">
-        <p v-for="(b, i) in blocos" :key="i" :class="{ 'titulo-bloco': b.titulo }">{{ b.t }}</p>
+        <p v-for="(b, i) in blocos" :key="i" :data-bloco="i" :class="{ 'titulo-bloco': b.titulo }">{{ b.t }}</p>
       </div>
       <div v-else class="cartao-base"><Resumo :markdown="textos.resumo" /></div>
     </template>

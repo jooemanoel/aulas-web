@@ -1,11 +1,11 @@
 <script setup>
-// Janela (curso, disciplina, aula ou conta) usando o <dialog> nativo:
+// Janela (curso, disciplina, aula, busca ou conta) usando o <dialog> nativo:
 // fundo escurecido, tecla Esc e foco preso dentro da janela já vêm do navegador.
 // No celular aparece como "folha" vinda de baixo; em telas largas, centralizada.
 import { nextTick, ref, watch } from "vue";
 import Icone from "./Icone.vue";
 
-const props = defineProps({ titulo: String, aberta: Boolean });
+const props = defineProps({ titulo: String, aberta: Boolean, alta: Boolean });
 const emit = defineEmits(["fechar"]);
 const janela = ref(null);
 
@@ -40,7 +40,7 @@ function aoClicar(evento) {
 </script>
 
 <template>
-  <dialog ref="janela" class="janela" :aria-label="titulo" @close="emit('fechar')" @click="aoClicar">
+  <dialog ref="janela" class="janela" :class="{ 'janela-alta': alta }" :aria-label="titulo" @close="emit('fechar')" @click="aoClicar">
     <div class="janela-cabecalho">
       <h2>{{ titulo }}</h2>
       <button class="botao-icone" aria-label="Fechar" @click="emit('fechar')">
